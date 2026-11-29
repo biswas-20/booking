@@ -125,18 +125,55 @@ CREATE TABLE public.submissions (
 
 GRANT USAGE ON SCHEMA public TO anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.listings TO anon;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.vendors TO anon;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.offers TO anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.submissions TO anon;
+
+ALTER TABLE public.offers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.vendors ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON public.offers FROM anon;
+REVOKE ALL ON public.vendors FROM anon;
+
+GRANT SELECT (
+    id,
+    listing_id,
+    vendor_id,
+    inclusions,
+    exclusions,
+    customer_unit_price,
+    price_basis,
+    currency,
+    available,
+    version,
+    created_at
+) ON public.offers TO anon;
+
+GRANT SELECT (id, display_name, active) ON public.vendors TO anon;
 
 CREATE POLICY "anon full access" ON public.listings
 FOR ALL TO anon USING (true) WITH CHECK (true);
 
-CREATE POLICY "anon full access" ON public.vendors
-FOR ALL TO anon USING (true) WITH CHECK (true);
+CREATE POLICY "anon public read active vendors" ON public.vendors
+FOR SELECT TO anon
+USING (active = true);
 
-CREATE POLICY "anon full access" ON public.offers
-FOR ALL TO anon USING (true) WITH CHECK (true);
+CREATE POLICY "anon public read eligible offers" ON public.offers
+FOR SELECT TO anon
+USING (
+    available = true
+    AND EXISTS (
+        SELECT 1
+        FROM public.vendors v
+        WHERE v.id = vendor_id
+          AND v.active = true
+    )
+    AND EXISTS (
+        SELECT 1
+        FROM public.listings l
+        WHERE l.id = listing_id
+          AND l.listing_type = 'activity'
+          AND l.status = 'published'
+    )
+);
 
 CREATE POLICY "anon full access" ON public.submissions
 FOR ALL TO anon USING (true) WITH CHECK (true);
