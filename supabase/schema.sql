@@ -124,13 +124,18 @@ CREATE TABLE public.submissions (
 );
 
 GRANT USAGE ON SCHEMA public TO anon;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.listings TO anon;
+GRANT SELECT ON public.listings TO anon;
+REVOKE INSERT, UPDATE, DELETE ON public.listings FROM anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.vendors TO anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.offers TO anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.submissions TO anon;
 
-CREATE POLICY "anon full access" ON public.listings
-FOR ALL TO anon USING (true) WITH CHECK (true);
+ALTER TABLE public.listings ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "anon full access" ON public.listings;
+
+CREATE POLICY "published listings are public" ON public.listings
+FOR SELECT TO anon USING (status = 'published');
 
 CREATE POLICY "anon full access" ON public.vendors
 FOR ALL TO anon USING (true) WITH CHECK (true);
